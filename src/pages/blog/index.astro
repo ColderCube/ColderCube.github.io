@@ -1,0 +1,181 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog')).sort(
+	(a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf()
+);
+
+// Collect all unique tags
+const allTags = Array.from(
+	new Set(posts.flatMap((post) => post.data.tags || []))
+).sort();
+---
+
+<Layout title="Blog" description="Read ColderCube's latest thoughts, programming tutorials, and technological musings.">
+	<div class="space-y-8">
+		<!-- Page Header -->
+		<div class="border-b border-neutral-200 dark:border-neutral-800 pb-6 transition-colors duration-300">
+			<h1 class="text-3xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-50 sm:text-4xl">
+				The ColderCube Blog
+			</h1>
+			<p class="mt-3 text-lg text-neutral-500 dark:text-neutral-400">
+				Writing about developer setups, clean code practices, and web design.
+			</p>
+		</div>
+
+		<!-- Filters Section -->
+		<div class="flex flex-col md:flex-row gap-4 justify-between items-start md:items-center">
+			<!-- Search Bar -->
+			<div class="relative w-full md:max-w-xs">
+				<input
+					type="text"
+					id="blog-search"
+					placeholder="Search posts..."
+					class="w-full rounded-lg border border-neutral-300 dark:border-neutral-700 bg-neutral-50 dark:bg-neutral-900 px-4 py-2 text-sm text-neutral-900 dark:text-neutral-100 placeholder-neutral-400 dark:placeholder-neutral-500 focus:border-neutral-500 dark:focus:border-neutral-400 focus:outline-hidden transition-all"
+				/>
+				<svg class="absolute right-3 top-2.5 h-4 w-4 text-neutral-400 dark:text-neutral-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+					<path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+				</svg>
+			</div>
+
+			<!-- Tags List -->
+			<div class="flex flex-wrap gap-2 items-center">
+				<span class="text-xs font-semibold uppercase tracking-wider text-neutral-400 mr-2">Filter:</span>
+				<button
+					class="tag-btn active px-3 py-1 rounded-full text-xs font-medium bg-neutral-900 text-neutral-50 border border-neutral-900 dark:bg-neutral-50 dark:text-neutral-950 dark:border-neutral-50 transition-all cursor-pointer"
+					data-tag="all"
+				>
+					All
+				</button>
+				{allTags.map((tag) => (
+					<button
+						class="tag-btn px-3 py-1 rounded-full text-xs font-medium border border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600 transition-all cursor-pointer"
+						data-tag={tag}
+					>
+						#{tag}
+					</button>
+				))}
+			</div>
+		</div>
+
+		<!-- Posts Registry -->
+		<div id="posts-list" class="grid gap-8 pt-4">
+			{posts.map((post) => (
+				<article
+					class="post-item group flex flex-col md:flex-row gap-6 border-b border-neutral-200 dark:border-neutral-800 pb-6 transition-all duration-300"
+					data-title={post.data.title.toLowerCase()}
+					data-description={post.data.description.toLowerCase()}
+					data-tags={post.data.tags.join(',')}
+				>
+					{post.data.heroImage && (
+						<a href={`/blog/${post.id}`} class="w-full md:w-48 shrink-0 overflow-hidden rounded-lg">
+							<img
+								src={post.data.heroImage}
+								alt={post.data.title}
+								class="h-32 w-full object-cover filter grayscale group-hover:grayscale-0 transition-all duration-300 group-hover:scale-105"
+							/>
+						</a>
+					)}
+					<div class="flex flex-col justify-between grow">
+						<div class="space-y-2">
+							<div class="flex items-center gap-4 text-xs text-neutral-400">
+								<time datetime={post.data.pubDate.toISOString()}>
+									{post.data.pubDate.toLocaleDateString('en-US', {
+										year: 'numeric',
+										month: 'long',
+										day: 'numeric'
+									})}
+								</time>
+							</div>
+							<h2 class="text-xl font-bold tracking-tight text-neutral-900 dark:text-neutral-50 group-hover:underline">
+								<a href={`/blog/${post.id}`}>{post.data.title}</a>
+							</h2>
+							<p class="text-sm text-neutral-500 dark:text-neutral-400 line-clamp-2">
+								{post.data.description}
+							</p>
+						</div>
+						<div class="flex flex-wrap gap-2 mt-4">
+							{post.data.tags.map((tag) => (
+								<span class="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800">
+									#{tag}
+								</span>
+							))}
+						</div>
+					</div>
+				</article>
+			))}
+		</div>
+		
+		<!-- Empty State -->
+		<div id="empty-state" class="hidden text-center py-12">
+			<svg class="mx-auto h-12 w-12 text-neutral-300 dark:text-neutral-700" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+				<path stroke-linecap="round" stroke-linejoin="round" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+			</svg>
+			<h3 class="mt-4 text-sm font-semibold text-neutral-900 dark:text-neutral-50">No posts found</h3>
+			<p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Try adjusting your keywords or filters.</p>
+		</div>
+	</div>
+
+	<!-- Interactive Search and Filter Script -->
+	<script>
+		let activeTag = 'all';
+		let searchQuery = '';
+
+		const searchInput = document.getElementById('blog-search') as HTMLInputElement | null;
+		const tagButtons = document.querySelectorAll('.tag-btn');
+		const postItems = document.querySelectorAll('.post-item');
+		const emptyState = document.getElementById('empty-state');
+
+		const filterPosts = () => {
+			let visibleCount = 0;
+
+			postItems.forEach((item) => {
+				const title = item.getAttribute('data-title') || '';
+				const desc = item.getAttribute('data-description') || '';
+				const tags = (item.getAttribute('data-tags') || '').split(',');
+
+				const matchesSearch = title.includes(searchQuery) || desc.includes(searchQuery);
+				const matchesTag = activeTag === 'all' || tags.includes(activeTag);
+
+				if (matchesSearch && matchesTag) {
+					item.classList.remove('hidden');
+					visibleCount++;
+				} else {
+					item.classList.add('hidden');
+				}
+			});
+
+			if (visibleCount === 0) {
+				emptyState?.classList.remove('hidden');
+			} else {
+				emptyState?.classList.add('hidden');
+			}
+		};
+
+		// Search Input Listener
+		searchInput?.addEventListener('input', (e) => {
+			searchQuery = (e.target as HTMLInputElement).value.toLowerCase().trim();
+			filterPosts();
+		});
+
+		// Tag Buttons Listener
+		tagButtons.forEach((btn) => {
+			btn.addEventListener('click', (e) => {
+				// Remove active class from all buttons
+				tagButtons.forEach((b) => {
+					b.classList.remove('active', 'bg-neutral-900', 'text-neutral-50', 'border-neutral-900', 'dark:bg-neutral-50', 'dark:text-neutral-950', 'dark:border-neutral-50');
+					b.classList.add('border-neutral-200', 'dark:border-neutral-800', 'text-neutral-600', 'dark:text-neutral-400');
+				});
+
+				// Add active class to clicked button
+				const clickedBtn = e.currentTarget as HTMLButtonElement;
+				clickedBtn.classList.remove('border-neutral-200', 'dark:border-neutral-800', 'text-neutral-600', 'dark:text-neutral-400');
+				clickedBtn.classList.add('active', 'bg-neutral-900', 'text-neutral-50', 'border-neutral-900', 'dark:bg-neutral-50', 'dark:text-neutral-950', 'dark:border-neutral-50');
+
+				activeTag = clickedBtn.getAttribute('data-tag') || 'all';
+				filterPosts();
+			});
+		});
+	</script>
+</Layout>

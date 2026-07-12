@@ -1,0 +1,70 @@
+---
+import Layout from '../../layouts/Layout.astro';
+import { getCollection, render } from 'astro:content';
+
+export async function getStaticPaths() {
+	const posts = await getCollection('blog');
+	return posts.map((post) => ({
+		params: { slug: post.id },
+		props: { post },
+	}));
+}
+
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+
+<Layout title={post.data.title} description={post.data.description}>
+	<article class="max-w-3xl mx-auto space-y-6 py-6">
+		<!-- Back link -->
+		<a href="/blog" class="inline-flex items-center gap-1.5 text-sm font-medium text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-50 transition-colors">
+			<svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+			Back to Blog
+		</a>
+
+		<!-- Article Header -->
+		<header class="space-y-4">
+			<div class="flex flex-wrap gap-2">
+				{post.data.tags.map((tag) => (
+					<span class="text-xs px-2.5 py-0.5 rounded-full bg-neutral-100 dark:bg-neutral-900 text-neutral-600 dark:text-neutral-400 border border-neutral-200 dark:border-neutral-800">
+						#{tag}
+					</span>
+				))}
+			</div>
+			
+			<h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight text-neutral-900 dark:text-neutral-50">
+				{post.data.title}
+			</h1>
+			
+			<p class="text-lg text-neutral-500 dark:text-neutral-400 font-light italic">
+				{post.data.description}
+			</p>
+
+			<div class="flex items-center gap-3 text-sm text-neutral-500 border-b border-neutral-200 dark:border-neutral-800 pb-6 transition-colors duration-300">
+				<time datetime={post.data.pubDate.toISOString()}>
+					{post.data.pubDate.toLocaleDateString('en-US', {
+						year: 'numeric',
+						month: 'long',
+						day: 'numeric'
+					})}
+				</time>
+				<span>•</span>
+				<span>By ColderCube</span>
+			</div>
+		</header>
+
+		<!-- Hero Image -->
+		{post.data.heroImage && (
+			<img 
+				src={post.data.heroImage} 
+				alt={post.data.title} 
+				class="w-full h-80 object-cover rounded-xl border border-neutral-200 dark:border-neutral-800"
+			/>
+		)}
+
+		<!-- Content Rendering -->
+		<div class="prose prose-neutral dark:prose-invert max-w-none prose-headings:font-bold prose-a:text-neutral-900 dark:prose-a:text-neutral-50 prose-a:underline hover:prose-a:opacity-80">
+			<Content />
+		</div>
+	</article>
+</Layout>
